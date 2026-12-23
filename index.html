@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>????</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: #000;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #f2f2f2;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: 100%;
+      display: grid;
+      justify-items: center;
+    }
+
+    .code-form {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 0;
+    }
+
+    .digit {
+      width: 68px;
+      height: 78px;
+      padding: 0;
+      border: 1px solid #303030;
+      border-radius: 12px;
+      outline: none;
+      background: #000;
+      color: #f2f2f2;
+      font: 400 30px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-align: center;
+      caret-color: #f2f2f2;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .digit:focus-visible {
+      border-color: #888;
+      outline: 1px solid #888;
+      outline-offset: 3px;
+    }
+
+    .feedback {
+      min-height: 22px;
+      margin: 18px 0 0;
+      color: #a8a8a8;
+      font-size: 13px;
+      line-height: 22px;
+      text-align: center;
+    }
+
+    .message {
+      width: min(100%, 520px);
+      text-align: center;
+    }
+
+    .message h1 {
+      margin: 0 0 18px;
+      color: #f2f2f2;
+      font-size: clamp(22px, 4vw, 28px);
+      font-weight: 400;
+      line-height: 1.3;
+    }
+
+    .message p {
+      margin: 0;
+      color: #d0d0d0;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.8;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 380px) {
+      .code-form { gap: 8px; }
+      .digit {
+        width: min(19vw, 62px);
+        height: 70px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <form id="code-form" class="code-form" autocomplete="off" aria-label="Enter the four-digit code">
+      <label class="sr-only" for="digit-1">First digit</label>
+      <input class="digit" id="digit-1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="First digit" autocomplete="off">
+
+      <label class="sr-only" for="digit-2">Second digit</label>
+      <input class="digit" id="digit-2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Second digit" autocomplete="off">
+
+      <label class="sr-only" for="digit-3">Third digit</label>
+      <input class="digit" id="digit-3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Third digit" autocomplete="off">
+
+      <label class="sr-only" for="digit-4">Fourth digit</label>
+      <input class="digit" id="digit-4" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Fourth digit" autocomplete="off">
+    </form>
+
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+
+    <section id="message" class="message" aria-live="polite" hidden>
+      <h1 id="message-title"></h1>
+      <p id="message-text"></p>
+    </section>
+  </main>
+
+  <script>
+    // Change these values to customize the code and message.
+    const GIFT_CODE = "1478";
+    const MESSAGE_TITLE = "Feliz navidad";
+    const MESSAGE_TEXT = "El regalo es que te divertiste en el camino. ...y 5 soles pero me recuerdas..";
+
+    const form = document.getElementById("code-form");
+    const fields = Array.from(form.querySelectorAll("input"));
+    const feedback = document.getElementById("feedback");
+    const message = document.getElementById("message");
+    const messageTitle = document.getElementById("message-title");
+    const messageText = document.getElementById("message-text");
+
+    function enteredCode() {
+      return fields.map((field) => field.value).join("");
+    }
+
+    function revealMessage() {
+      messageTitle.textContent = MESSAGE_TITLE;
+      messageText.textContent = MESSAGE_TEXT;
+      form.hidden = true;
+      feedback.hidden = true;
+      message.hidden = false;
+      messageTitle.setAttribute("tabindex", "-1");
+      messageTitle.focus();
+    }
+
+    function checkCode() {
+      const code = enteredCode();
+      if (code.length !== 4) return;
+
+      if (code === GIFT_CODE) {
+        revealMessage();
+        return;
+      }
+
+      feedback.textContent = "Incorrect code";
+      fields.forEach((field) => { field.value = ""; });
+      fields[0].focus();
+    }
+
+    fields.forEach((field, index) => {
+      field.addEventListener("input", () => {
+        field.value = field.value.replace(/\D/g, "").slice(-1);
+        feedback.textContent = "";
+
+        if (field.value && index < fields.length - 1) {
+          fields[index + 1].focus();
+        }
+
+        checkCode();
+      });
+
+      field.addEventListener("keydown", (event) => {
+        if (event.key === "Backspace" && !field.value && index > 0) {
+          fields[index - 1].focus();
+        } else if (event.key === "ArrowLeft" && index > 0) {
+          event.preventDefault();
+          fields[index - 1].focus();
+        } else if (event.key === "ArrowRight" && index < fields.length - 1) {
+          event.preventDefault();
+          fields[index + 1].focus();
+        }
+      });
+
+      field.addEventListener("paste", (event) => {
+        const pasted = (event.clipboardData || window.clipboardData).getData("text");
+        const digits = pasted.replace(/\D/g, "").slice(0, 4).split("");
+        if (!digits.length) return;
+
+        event.preventDefault();
+        fields.forEach((input, i) => { input.value = digits[i] || ""; });
+        feedback.textContent = "";
+        const nextEmpty = fields.find((input) => !input.value);
+        if (nextEmpty) nextEmpty.focus();
+        checkCode();
+      });
+    });
+
+    form.addEventListener("submit", (event) => event.preventDefault());
+  </script>
+</body>
+</html>
